@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pengenalan Wajah</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <svg class="brand-mark" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
+          <path d="M4 9V5h4M16 5h4v4M20 15v4h-4M8 19H4v-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"/>
+          <circle cx="12" cy="12" r="2.2" fill="currentColor"/>
+        </svg>
+        <div class="brand-text">
+          <h1>Pengenalan Wajah</h1>
+          <p class="subtitle" id="model-subtitle">Memuat informasi model</p>
+        </div>
+      </div>
+      <div class="system-state" id="system-state" aria-live="polite">
+        <span class="state-dot" id="state-dot" aria-hidden="true"></span>
+        <span id="state-label">Siap</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <section class="stage-column" aria-label="Area kamera dan kontrol">
+      <div class="stage-frame" id="stage-frame" data-active="false">
+        <span class="corner tl" aria-hidden="true"></span>
+        <span class="corner tr" aria-hidden="true"></span>
+        <span class="corner bl" aria-hidden="true"></span>
+        <span class="corner br" aria-hidden="true"></span>
+
+        <video id="camera-video" playsinline muted autoplay></video>
+        <img id="photo-preview" alt="Pratinjau foto uji" hidden>
+        <canvas id="overlay-canvas" aria-hidden="true"></canvas>
+
+        <div class="stage-message" id="stage-message">
+          <p class="stage-title" id="stage-title">Kamera belum aktif</p>
+          <p class="stage-desc" id="stage-desc">Klik Nyalakan kamera untuk menguji wajah langsung, atau pilih satu foto dari perangkat.</p>
+        </div>
+      </div>
+
+      <div class="error-banner" id="error-banner" role="alert" hidden>
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">
+          <path d="M12 3L2 20h20L12 3zm0 6v5m0 3.2v.3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"/>
+        </svg>
+        <span id="error-text"></span>
+      </div>
+
+      <div class="control-bar">
+        <div class="control-actions">
+          <button type="button" class="btn btn-primary" id="btn-camera" aria-pressed="false">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">
+              <rect x="3" y="6" width="13" height="12" fill="none" stroke="currentColor" stroke-width="2"/>
+              <path d="M16 10l5-3v10l-5-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="miter"/>
+            </svg>
+            <span id="btn-camera-label">Nyalakan kamera</span>
+          </button>
+
+          <button type="button" class="btn" id="btn-mirror" aria-pressed="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">
+              <path d="M12 4v16M8 8L4 12l4 4M16 8l4 4-4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"/>
+            </svg>
+            <span>Cermin: Aktif</span>
+          </button>
+
+          <label class="btn file-trigger" for="photo-input">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">
+              <path d="M12 16V4m0 0l-4 4m4-4l4 4M4 16v4h16v-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"/>
+            </svg>
+            <span>Cek satu foto</span>
+            <input type="file" id="photo-input" accept="image/jpeg,image/png,image/webp,image/bmp" class="sr-only">
+          </label>
+
+          <button type="button" class="btn" id="btn-clear-photo" hidden>Tutup foto</button>
+        </div>
+
+        <p class="telemetry" id="telemetry" aria-live="polite">Belum ada inferensi.</p>
+      </div>
+    </section>
+
+    <aside class="inspector-rail" aria-label="Hasil dan pengaturan deteksi">
+      <section class="panel panel-results" aria-labelledby="heading-results">
+        <div class="panel-head">
+          <h2 id="heading-results">Hasil di frame</h2>
+          <span class="count-tag" id="face-count">0 wajah</span>
+        </div>
+        <div id="results-body" class="results-body">
+          <p class="empty-note">Belum ada wajah yang dideteksi. Arahkan kamera ke satu atau beberapa wajah, atau unggah foto.</p>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="heading-settings">
+        <div class="panel-head">
+          <h2 id="heading-settings">Pengaturan deteksi</h2>
+        </div>
+
+        <div class="field">
+          <div class="field-row">
+            <label for="threshold-range">Ambang kemiripan (sim)</label>
+            <output for="threshold-range" id="threshold-value" class="mono-num">0.45</output>
+          </div>
+          <input type="range" id="threshold-range" min="0.25" max="0.75" step="0.01" value="0.45">
+          <p class="field-hint" id="threshold-hint">Wajah dengan sim di bawah ambang ditandai Tidak dikenali.</p>
+        </div>
+
+        <div class="field">
+          <div class="field-row">
+            <label for="min-score-range">Skor minimum deteksi</label>
+            <output for="min-score-range" id="min-score-value" class="mono-num">0.75</output>
+          </div>
+          <input type="range" id="min-score-range" min="0.50" max="0.95" step="0.01" value="0.75">
+          <p class="field-hint">Menyaring objek latar belakang yang keliru terdeteksi sebagai wajah.</p>
+        </div>
+
+        <label class="toggle-row" for="smooth-toggle">
+          <input type="checkbox" id="smooth-toggle" checked>
+          <span>Stabilkan label (rata-rata 3 frame)</span>
+        </label>
+      </section>
+
+      <section class="panel panel-classes" aria-labelledby="heading-classes">
+        <div class="panel-head">
+          <h2 id="heading-classes">Kelas terdaftar</h2>
+          <span class="count-tag" id="class-total">Memuat</span>
+        </div>
+        <ul class="class-list" id="class-list">
+          <li class="empty-note">Memuat daftar kelas dari server.</li>
+        </ul>
+      </section>
+    </aside>
+  </main>
+
+  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+</body>
+</html>

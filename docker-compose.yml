@@ -1,0 +1,11 @@
+services:
+  face-recognition:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: face-recognition10
+    ports:
+      - "8095:8095"
+    environment:
+      - PORT=8095
+    restart: unless-stopped

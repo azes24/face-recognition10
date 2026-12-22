@@ -1,0 +1,7 @@
+flask>=3.1.0
+gunicorn>=23.0.0
+joblib>=1.4.0
+numpy>=2.0.0
+opencv-python-headless>=4.10.0
+scikit-learn>=1.6.0
+xgboost>=2.1.0
